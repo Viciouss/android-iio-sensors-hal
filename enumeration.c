@@ -871,6 +871,20 @@ static void update_sensor_matching_trigger_name (char name[MAX_NAME_SIZE], int* 
 	if (len < 2)
 		return;
 
+	/*
+	 * ST sensors (st_sensors) name their data-ready trigger sensor_name-trigger, without the iio device number. Match those on the
+	 * full name instead.
+	 */
+	for (s=0; s<sensor_count; s++) {
+		sensor_name_len = strlen(sensor[s].internal_name);
+
+		if (!strncmp(name, sensor[s].internal_name, sensor_name_len) && !strcmp(name + sensor_name_len, "-trigger")) {
+			strcpy(sensor[s].init_trigger_name, name);
+			updated[s] = 1;
+			sensor[s].trigger_nr = trigger;
+		}
+	}
+
 	cursor = name + len - 1;
 
 	if (!isdigit(*cursor))
