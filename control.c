@@ -1042,8 +1042,8 @@ int sensor_activate (int s, int enabled, int from_virtual)
 	}
 
 	/*
-	 * Make sure we have a fd on the character device ; conversely, close the fd if no one is using associated sensors anymore. The assumption
-	 * here is that the underlying driver will power on the relevant hardware block while someone holds a fd on the device.
+	 * Unless in poll mode, make sure we have a fd on the character device ; conversely, close the fd if no one is using associated sensors
+	 * anymore. The assumption here is that the underlying driver will power on the relevant hardware block while someone holds a fd on the device.
 	 */
 	dev_fd = device_fd[dev_num];
 
@@ -1081,7 +1081,11 @@ int sensor_activate (int s, int enabled, int from_virtual)
 		return 0;
 	}
 
-	if (dev_fd == -1) {
+	/*
+	 * Poll-mode sensors are read through sysfs and don't need the character device. It may not even exist: recent kernels only create it for
+	 * drivers that register a buffer or events.
+	 */
+	if (dev_fd == -1 && sensor[s].mode != MODE_POLL) {
 		/* First enabled sensor on this iio device */
 		sprintf(device_name, DEV_FILE_PATH, dev_num);
 		dev_fd = open(device_name, O_RDONLY | O_NONBLOCK);
@@ -1109,7 +1113,6 @@ int sensor_activate (int s, int enabled, int from_virtual)
 				return -1;
 			}
 
-			/* Note: poll-mode fds are not readable */
 #ifdef __NO_EVENTS__
 		}
 #else
